@@ -107,8 +107,8 @@ function journal(){const P=[['w','השבוע'],['w2','שבועיים'],['m','ה�
  if(JP==='c'){const up=()=>{JC={a:$('#ja').value,b:$('#jb').value};sv('jc',JC);jur()};$('#ja').onchange=up;$('#jb').onchange=up}
  jur()}
 function data(){$('#v').innerHTML=`<div class="c"><b>טעינת קובץ האקסל</b><p class="mu">הקובץ נקרא בטלפון בלבד ונשמר בזיכרון הדפדפן במכשיר. בכל עדכון של האקסל בחר אותו מחדש.</p><input type="file" id="fl" accept=".xlsx,.xlsm"></div>
- <div class="c">${S.at?`נטענו ${S.rows.length} שורות. עדכון אחרון: ${new Date(S.at).toLocaleString('he-IL')}`:'עדיין לא נטען קובץ'}</div><button class="b g" id="clr">נקה נתונים מהמכשיר</button>`;
- $('#fl').onchange=async ev=>{const f=ev.target.files[0];if(!f)return;if(typeof XLSX==='undefined'){alert('נדרש חיבור לאינטרנט לטעינת רכיב קריאת האקסל. התחבר ונסה שוב.');return}try{const wb=XLSX.read(await f.arrayBuffer(),{type:'array'});S=parse(wb);sv('jr',S);if(!S.rows.length)alert('לא נמצאו לשוניות חודשיות בקובץ');head();data()}catch(e){alert('לא ניתן לקרוא את הקובץ')}};
+ <div class="c">${S.at?`נטענו ${S.rows.length} שורות.<br>נטען באפליקציה: ${new Date(S.at).toLocaleString('he-IL')}${S.mod?`<br><b>הקובץ עודכן במחשב: ${new Date(S.mod).toLocaleString('he-IL')}</b>${(Date.now()-S.mod)>864e5*3?`<br><span style="color:#b45309">⚠ הקובץ בן ${Math.floor((Date.now()-S.mod)/864e5)} ימים – ודא שהסנכרון פועל</span>`:''}`:''}`:'עדיין לא נטען קובץ'}</div><button class="b g" id="clr">נקה נתונים מהמכשיר</button>`;
+ $('#fl').onchange=async ev=>{const f=ev.target.files[0];if(!f)return;if(typeof XLSX==='undefined'){alert('נדרש חיבור לאינטרנט לטעינת רכיב קריאת האקסל. התחבר ונסה שוב.');return}try{const wb=XLSX.read(await f.arrayBuffer(),{type:'array'});S=parse(wb);S.mod=f.lastModified||0;sv('jr',S);if(!S.rows.length)alert('לא נמצאו לשוניות חודשיות בקובץ');head();data()}catch(e){alert('לא ניתן לקרוא את הקובץ')}};
  $('#clr').onclick=()=>{S={rows:[],types:[],at:0};sv('jr',S);head();data()}}
 function head(){$('#st').textContent=S.at?'נתונים מ-'+new Date(S.at).toLocaleDateString('he-IL'):'לא נטען קובץ'}
 function show(){document.querySelectorAll('#nav button').forEach(b=>b.classList.toggle('on',b.dataset.t===tab));
