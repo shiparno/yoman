@@ -38,7 +38,7 @@ const fM=n=>(n<0?'-':'')+'₪'+Math.round(Math.abs(n)).toLocaleString('he-IL');
 const today=()=>{const n=new Date();return Date.UTC(n.getFullYear(),n.getMonth(),n.getDate())/DM+D0};
 const eom=s=>{const d=toD(s);return Date.UTC(d.getUTCFullYear(),d.getUTCMonth()+1,0)/DM+D0};
 const ld=k=>{try{return JSON.parse(localStorage.getItem(k))}catch(e){return null}},sv=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
-let S=ld('jr')||{rows:[],types:[],at:0},tab='s',Q='',ODO=false,inbox=ld('inb')||[],col=null,DI=null;
+let QT=ld('qt')||'',S=ld('jr')||{rows:[],types:[],at:0},tab='s',Q='',ODO=false,inbox=ld('inb')||[],col=null,DI=null;
 function parse(wb){const rows=[];let types=[];
  for(const n of wb.SheetNames){if(!/^\d\d-\d{4}$/.test(n))continue;
   const a=XLSX.utils.sheet_to_json(wb.Sheets[n],{header:1,raw:true,defval:null});let T=-1;
@@ -58,9 +58,17 @@ function parse(wb){const rows=[];let types=[];
 const card=(r,od,extra)=>`<div class="c${od?' od':''}"><div class="r1"><b>${esc(r.a)}${r.c?' · '+esc(r.c):''}</b><span class="mu">${fD(r.d)}</span></div><div>${esc(r.t)}</div><div class="r2"><span class="chip" style="background:${COL[r.i]||'#e5e7eb'}">${esc(r.y||'ללא סוג')}</span>${r.s?`<b>${fM(r.s)}</b>`:''}${r.u?`<a class="lk" href="${esc(r.u)}" target="_blank" rel="noopener">${esc(r.r)}</a>`:`<span>${esc(r.r)}</span>`}<span class="mu">${esc(r.m)}</span>${extra||''}</div></div>`;
 const none=()=>`<div class="p">אין נתונים. פתח את לשונית נתונים ובחר את קובץ האקסל.</div>`;
 function docCard(x){return`<div class="c dc"><div class="r1"><b>${x.u?`<a class="lk" href="${esc(x.u)}" target="_blank" rel="noopener">${esc(x.n)}</a>`:esc(x.n)} · ${esc(x.y)}</b><span class="mu">${fD(x.d)}</span></div><div>${esc(x.c)}</div><div class="r2">${x.s?`<b>${fM(x.s)}</b>`:''}<span>${esc(x.t)}</span></div></div>`}
+const JT={'חשבונית מס':['חשבונית מס','תשלום חלקי'],'חשבונית מס / קבלה':['חשבונית מס קבלה'],'קבלה':['קבלה'],'חשבון עסקה':['חשבון עסקה']};
+const TORD=['חשבונית מס','חשבונית מס / קבלה','קבלה','חשבון עסקה','הצעת מחיר','חשבונית זיכוי'];
 function search(){const q=Q.trim().toLowerCase(),el=$('#res');if(!S.rows.length){el.innerHTML=none();return}
- if(!q){el.innerHTML='<div class="p">הקלד כתובת, עיר, תיאור, איש קשר או מספר מסמך</div>';return}
- const num=/^\d+$/.test(q),ds=(S.docs||[]);
+ const ds=(S.docs||[]);
+ if(!q){el.innerHTML=QT?`<div class="p">הקלד מספר ${esc(QT)}</div>`:'<div class="p">הקלד כתובת, עיר, תיאור, איש קשר או מספר מסמך</div>';return}
+ const num=/^\d+$/.test(q);
+ if(QT){if(!num){el.innerHTML='<div class="p">הקלד מספר בלבד</div>';return}
+  const dh=ds.filter(x=>x.y===QT&&(x.n===q||(q.length>=3&&x.n.startsWith(q)))).sort((a,b)=>(a.n===q?0:1)-(b.n===q?0:1)).slice(0,30);
+  const jt=JT[QT]||[],h=S.rows.filter(r=>jt.includes(r.y)&&String(r.r).split(/\D+/).includes(q)).reverse();
+  el.innerHTML=(dh.length?dh.map(docCard).join(''):`<div class="p">לא נמצא ${esc(QT)} ${esc(q)}${ds.length?'':' (אין מסמכי מורנינג בקובץ)'}</div>`)+
+   (h.length?`<div class="mu" style="margin:8px 2px">עבודות ביומן (${h.length})</div>`+h.slice(0,50).map(r=>card(r)).join(''):'');return}
  const dh=num?ds.filter(x=>x.n===q||(q.length>=3&&x.n.startsWith(q))).slice(0,30):[];
  const h=S.rows.filter(r=>[r.a,r.c,r.t,r.k,r.p].join(' ').toLowerCase().includes(q)||(num&&String(r.r).split(/\D+/).includes(q))).reverse();
  const ex=new Set([5,6,7]),sum=h.filter(r=>!ex.has(r.i)).reduce((t,r)=>t+r.s,0);
@@ -122,7 +130,10 @@ function data(){$('#v').innerHTML=`<div class="c"><b>טעינת קובץ האק�
  $('#clr').onclick=()=>{S={rows:[],types:[],at:0};sv('jr',S);head();data()}}
 function head(){$('#st').textContent=S.at?'נתונים מ-'+new Date(S.at).toLocaleDateString('he-IL'):'לא נטען קובץ'}
 function show(){document.querySelectorAll('#nav button').forEach(b=>b.classList.toggle('on',b.dataset.t===tab));
- if(tab==='s'){$('#v').innerHTML=`<input id="q" type="search" placeholder="כתובת, עיר, איש קשר או מספר מסמך" inputmode="search" value="${esc(Q)}"><div id="res"></div>`;$('#q').oninput=e=>{Q=e.target.value;search()};search()}
+ if(tab==='s'){const tys=[...new Set((S.docs||[]).map(x=>x.y))].sort((a,b)=>(TORD.indexOf(a)<0?9:TORD.indexOf(a))-(TORD.indexOf(b)<0?9:TORD.indexOf(b)));
+  if(QT&&!tys.includes(QT))QT='';
+  $('#v').innerHTML=(tys.length?`<select id="qt" style="width:100%;padding:10px;margin-bottom:8px;font-size:16px;border-radius:8px"><option value="">חיפוש חופשי (כתובת, שם, מספר)</option>${tys.map(t=>`<option value="${esc(t)}"${t===QT?' selected':''}>מספר ${esc(t)}</option>`).join('')}</select>`:'')+`<input id="q" type="search" placeholder="${QT?'מספר '+esc(QT):'כתובת, עיר, איש קשר או מספר מסמך'}" inputmode="${QT?'numeric':'search'}" value="${esc(Q)}"><div id="res"></div>`;
+  $('#q').oninput=e=>{Q=e.target.value;search()};const sel=$('#qt');if(sel)sel.onchange=e=>{QT=e.target.value;sv('qt',QT);Q='';show()};search()}
  else if(tab==='j')journal();else if(tab==='d'){$('#v').innerHTML='<div id="res"></div>';debtors()}else if(tab==='n')form();else data()}
 document.querySelectorAll('#nav button').forEach(b=>b.onclick=()=>{tab=b.dataset.t;show()});
 head();show();
