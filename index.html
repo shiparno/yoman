@@ -141,4 +141,24 @@ head();show();
  try{DI=await claude.use('dictation');if(DI)DI.onFinal(({text})=>{const e=$('#fd');if(e)e.value=(e.value?e.value+' ':'')+text});if(tab==='n')form()}catch(e){}
  try{const u=await claude.use('user'),d=await claude.use('db');if(u&&d){const id=await u.id();col=d.collection('data/users/'+id+'/inbox');
   col.onSnapshot(s=>{inbox=s.docs.map(x=>({id:x.id,...x.data()})).sort((a,b)=>a.id<b.id?-1:1);if(tab==='n'){const ib=$('#ib');if(ib){ib.innerHTML=inboxHtml();bindInbox()}}if(tab==='j')jur();})}}catch(e){}})();
+
+let PJ=null;
+function loadPdf(){if(PJ)return PJ;PJ=new Promise((ok,no)=>{if(window.pdfjsLib)return ok(window.pdfjsLib);const sc=document.createElement('script');sc.src='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js';
+ sc.onload=()=>{try{const w='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';pdfjsLib.GlobalWorkerOptions.workerSrc=URL.createObjectURL(new Blob(['importScripts("'+w+'")'],{type:'text/javascript'}));ok(pdfjsLib)}catch(e){no(e)}};
+ sc.onerror=()=>{PJ=null;no(new Error('load'))};document.head.appendChild(sc)});return PJ}
+async function viewDoc(u){let o=document.getElementById('pv');if(o)o.remove();
+ o=document.createElement('div');o.id='pv';o.style.cssText='position:fixed;inset:0;background:#e5e7eb;z-index:99;overflow:auto';
+ o.innerHTML='<div style="position:sticky;top:0;background:#1f3a5f;color:#fff;padding:10px;display:flex;gap:8px;align-items:center;z-index:2"><button id="pvx" class="b" style="width:auto;margin:0;padding:6px 14px">✕ סגור</button><span id="pvs" style="flex:1;font-size:14px">טוען מסמך…</span><button id="pvd" class="b g" style="width:auto;margin:0;padding:6px 14px;display:none">הורדה</button></div><div id="pvb" style="padding:8px"></div>';
+ document.body.appendChild(o);document.getElementById('pvx').onclick=()=>o.remove();
+ const fail=m=>{document.getElementById('pvs').textContent='';document.getElementById('pvb').innerHTML=`<div class="c"><b>לא ניתן להציג את המסמך בתוך האפליקציה</b><p class="mu">${esc(m)}</p><a href="${esc(u)}" target="_blank" rel="noopener" style="color:#0563c1">פתח בדפדפן (עשוי לרדת כקובץ)</a></div>`};
+ try{const r=await fetch(u);if(!r.ok)return fail('המסמך לא זמין ('+r.status+')');const buf=await r.arrayBuffer();
+  if(String.fromCharCode(...new Uint8Array(buf.slice(0,4)))!=='%PDF')return fail('המסמך אינו PDF');
+  const lib=await loadPdf(),pdf=await lib.getDocument({data:buf.slice(0)}).promise;
+  document.getElementById('pvs').textContent=pdf.numPages>1?'עמודים: '+pdf.numPages:'';
+  const dl=document.getElementById('pvd');dl.style.display='';dl.onclick=()=>{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([buf],{type:'application/pdf'}));a.download='מסמך.pdf';a.click()};
+  const b=document.getElementById('pvb');b.innerHTML='';
+  for(let i=1;i<=pdf.numPages;i++){const pg=await pdf.getPage(i),v1=pg.getViewport({scale:1}),sc=Math.min(3,(window.innerWidth-16)/v1.width*(window.devicePixelRatio||1)),v=pg.getViewport({scale:sc}),cv=document.createElement('canvas');
+   cv.width=v.width;cv.height=v.height;cv.style.cssText='width:100%;background:#fff;margin-bottom:8px;box-shadow:0 1px 4px rgba(0,0,0,.2)';b.appendChild(cv);await pg.render({canvasContext:cv.getContext('2d'),viewport:v}).promise}
+ }catch(e){fail('הדפדפן חסם את הקריאה או שהטעינה נכשלה.')}}
+document.addEventListener('click',e=>{const a=e.target.closest&&e.target.closest('a.lk');if(a){e.preventDefault();viewDoc(a.href)}});
 </script></body></html>
