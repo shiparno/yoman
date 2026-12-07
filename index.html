@@ -151,8 +151,11 @@ async function viewDoc(u){let o=document.getElementById('pv');if(o)o.remove();
  o.innerHTML='<div style="position:sticky;top:0;background:#1f3a5f;color:#fff;padding:10px;display:flex;gap:8px;align-items:center;z-index:2"><button id="pvx" class="b" style="width:auto;margin:0;padding:6px 14px">✕ סגור</button><span id="pvs" style="flex:1;font-size:14px">טוען מסמך…</span><button id="pvm" class="b g" style="width:auto;margin:0;padding:6px 12px">−</button><button id="pvp" class="b g" style="width:auto;margin:0;padding:6px 12px">+</button><button id="pvd" class="b g" style="width:auto;margin:0;padding:6px 14px;display:none">הורדה</button></div><div id="pvb" style="padding:8px"></div>';
  document.body.appendChild(o);document.getElementById('pvx').onclick=()=>o.remove();
  const fail=m=>{document.getElementById('pvs').textContent='';document.getElementById('pvb').innerHTML=`<div class="c"><b>לא ניתן להציג את המסמך בתוך האפליקציה</b><p class="mu">${esc(m)}</p><a href="${esc(u)}" target="_blank" rel="noopener" style="color:#0563c1">פתח בדפדפן (עשוי לרדת כקובץ)</a></div>`};
- try{const r=await fetch(u);if(!r.ok)return fail('המסמך לא זמין ('+r.status+')');const buf=await r.arrayBuffer();
-  if(String.fromCharCode(...new Uint8Array(buf.slice(0,4)))!=='%PDF')return fail('המסמך אינו PDF');
+ try{let r=await fetch(u);if(!r.ok)return fail('המסמך לא זמין ('+r.status+')');let buf=await r.arrayBuffer();
+  const isP=b=>String.fromCharCode(...new Uint8Array(b.slice(0,4)))==='%PDF';
+  if(!isP(buf)){const tx=new TextDecoder().decode(buf.slice(0,3000));let nu='';try{const j=JSON.parse(tx);const f=o=>{if(!o)return'';if(typeof o==='string'&&/^https?:/.test(o))return o;if(typeof o==='object')for(const k in o){const v=f(o[k]);if(v)return v}return''};nu=f(j)}catch(e){}
+   if(nu){r=await fetch(nu);buf=await r.arrayBuffer()}
+   if(!isP(buf))return fail('המסמך אינו PDF. סוג תוכן: '+(r.headers.get('content-type')||'?')+' · '+tx.replace(/\s+/g,' ').slice(0,160))}
   const lib=await loadPdf(),pdf=await lib.getDocument({data:buf.slice(0),cMapUrl:'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/cmaps/',cMapPacked:true,standardFontDataUrl:'https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/standard_fonts/'}).promise;
   document.getElementById('pvs').textContent=pdf.numPages>1?'עמודים: '+pdf.numPages:'';
   const dl=document.getElementById('pvd');dl.style.display='';dl.onclick=()=>{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([buf],{type:'application/pdf'}));a.download='מסמך.pdf';a.click()};
