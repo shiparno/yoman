@@ -155,7 +155,8 @@ async function viewDoc(u){let o=document.getElementById('pv');if(o)o.remove();
   const isP=b=>String.fromCharCode(...new Uint8Array(b.slice(0,4)))==='%PDF';
   if(!isP(buf)){const tx=new TextDecoder().decode(buf.slice(0,3000));let nu='';try{const j=JSON.parse(tx);const f=o=>{if(!o)return'';if(typeof o==='string'&&/^https?:/.test(o))return o;if(typeof o==='object')for(const k in o){const v=f(o[k]);if(v)return v}return''};nu=f(j)}catch(e){}
    if(nu){r=await fetch(nu);buf=await r.arrayBuffer()}
-   if(!isP(buf))return fail('המסמך אינו PDF. סוג תוכן: '+(r.headers.get('content-type')||'?')+' · '+tx.replace(/\s+/g,' ').slice(0,160))}
+   if(!isP(buf)){const full=new TextDecoder().decode(buf.slice(0,60000)),ti=(full.match(/<title[^>]*>([^<]*)/i)||[])[1]||'',vis=full.replace(/<script[\s\S]*?<\/script>/gi,' ').replace(/<style[\s\S]*?<\/style>/gi,' ').replace(/<[^>]+>/g,' ').replace(/\s+/g,' ').trim().slice(0,200);
+    return fail('המסמך אינו PDF. כותרת: '+ti+' · '+vis+' · אורך קישור: '+u.length+' · סוף: '+u.slice(-12))}
   const lib=await loadPdf(),pdf=await lib.getDocument({data:buf.slice(0),cMapUrl:'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/cmaps/',cMapPacked:true,standardFontDataUrl:'https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/standard_fonts/'}).promise;
   document.getElementById('pvs').textContent=pdf.numPages>1?'עמודים: '+pdf.numPages:'';
   const dl=document.getElementById('pvd');dl.style.display='';dl.onclick=()=>{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([buf],{type:'application/pdf'}));a.download='מסמך.pdf';a.click()};
